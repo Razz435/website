@@ -82,15 +82,49 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
 
-    if (req.method !== 'POST') {
+    const gmailUser = (process.env.GMAIL_USER || '').trim();
+    const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').trim();
+    const mailTo = (process.env.MAIL_TO || gmailUser || 'rrsah2001@gmail.com').trim();
+
+    if (req.method === 'GET') {
+        const reqUrl = new URL(req.url || '/', 'https://localhost');
+        if (reqUrl.searchParams.get('verify') === '1') {
+            if (!gmailUser || !gmailPass) {
+                res.statusCode = 503;
+                res.end(JSON.stringify({ ok: false, code: 'SMTP_NOT_CONFIGURED', message: 'GMAIL_USER or GMAIL_APP_PASSWORD is missing.' }));
+                return;
+            }
+            try {
+                const transporter = nodemailer.createTransport({
+                    service: 'gmail',
+                    auth: { user: gmailUser, pass: gmailPass }
+                });
+                await transporter.verify();
+                res.statusCode = 200;
+                res.end(JSON.stringify({ ok: true, smtp: 'verified' }));
+            } catch (err) {
+                res.statusCode = 502;
+                res.end(JSON.stringify({
+                    ok: false,
+                    code: err && err.code ? String(err.code) : 'SMTP_ERROR',
+                    responseCode: err && err.responseCode ? err.responseCode : null,
+                    message: err && err.code === 'EAUTH'
+                        ? 'Gmail rejected login (EAUTH): check GMAIL_USER and ensure GMAIL_APP_PASSWORD is a 16-character Google App Password.'
+                        : (err && err.message ? String(err.message) : 'SMTP verification failed.')
+                }));
+            }
+            return;
+        }
         res.statusCode = 405;
         res.end(JSON.stringify({ success: false, message: 'Method not allowed.' }));
         return;
     }
 
-    const gmailUser = (process.env.GMAIL_USER || '').trim();
-    const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').trim();
-    const mailTo = (process.env.MAIL_TO || gmailUser || 'rrsah2001@gmail.com').trim();
+    if (req.method !== 'POST') {
+        res.statusCode = 405;
+        res.end(JSON.stringify({ success: false, message: 'Method not allowed.' }));
+        return;
+    }
 
     if (!gmailUser || !gmailPass) {
         res.statusCode = 503;
@@ -217,10 +251,14 @@ module.exports = async function handler(req, res) {
         res.end(JSON.stringify({ success: true, message: 'Email delivered successfully.' }));
     } catch (err) {
         console.error('Gmail SMTP send failed:', err && err.message ? err.message : err);
+        const isAuth = err && (err.code === 'EAUTH' || err.responseCode === 535);
         res.statusCode = 502;
         res.end(JSON.stringify({
             success: false,
-            message: 'Unable to deliver email via Gmail SMTP. Check GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.'
+            code: err && err.code ? String(err.code) : 'SMTP_ERROR',
+            message: isAuth
+                ? 'Gmail login rejected (535): verify GMAIL_USER and use a 16-character Google App Password for GMAIL_APP_PASSWORD.'
+                : 'Unable to deliver email via Gmail SMTP. Check Vercel function logs and environment variables.'
         }));
     }
 };
