@@ -1,15 +1,10 @@
 /**
  * MIT Campus Admin Console Controller
- * Manages staff authentication, multi-view navigation, SVG area/donut charts,
- * counselor follow-up notes, desk inquiry logging, and CSV export.
+ * Connects to the real-time Node.js analytics API + SSE stream (or local real-time bus)
+ * to display live visitor counts, traffic charts, and student inquiries.
  */
 (function (app) {
     'use strict';
-
-    const AUTH_SESSION_KEY = 'mit_admin_console_authed';
-    const AUTH_LOCAL_KEY = 'mit_admin_console_remember';
-    const ADMIN_USER = 'admin';
-    const ADMIN_PASS = 'mit2026';
 
     const VIEW_TITLES = {
         overview: 'Dashboard Overview',
@@ -24,6 +19,8 @@
     let filterStatus = 'all';
     let searchQuery = '';
     let activeSubmissionId = null;
+    let latestData = { visits: [], submissions: [], mode: 'server' };
+    let unsubscribeRealtime = null;
 
     /**
      * Creates an HTML element safely with optional class and text.
@@ -75,7 +72,7 @@
     }
 
     /**
-     * Formats an ISO timestamp into a readable campus timestamp.
+     * Formats an ISO timestamp into a readable timestamp.
      * @param {string} iso
      * @returns {string}
      */
@@ -110,7 +107,24 @@
     }
 
     /**
-     * Renders KPI cards and sidebar/notification unread counters.
+     * Updates the sidebar live connection indicator.
+     * @param {'server'|'browser'} mode
+     */
+    function updateLiveIndicator(mode) {
+        const label = document.getElementById('sidebarLiveLabel');
+        const sub = document.getElementById('sidebarLiveSub');
+        if (!label || !sub) return;
+        if (mode === 'server') {
+            label.textContent = 'Live Server Stream';
+            sub.textContent = 'Real-time SSE active';
+        } else {
+            label.textContent = 'Live Browser Tracking';
+            sub.textContent = window.location.host || 'website-gamma-five-r8ffeudl02.vercel.app';
+        }
+    }
+
+    /**
+     * Renders KPI cards and unread badges.
      * @param {Object} data
      */
     function renderKpis(data) {
@@ -125,7 +139,6 @@
         const enrolledCount = submissions.filter((s) => s.status === 'Enrolled').length;
         const conv = uniqueVisitors ? ((submissions.length / uniqueVisitors) * 100).toFixed(1) : '0.0';
 
-        // Compare last 7 days vs previous 7 days for real period-over-period delta
         const now = new Date();
         const recentKeys = new Set();
         const prevKeys = new Set();
@@ -143,7 +156,8 @@
         const prevVisitors = new Set(visits.filter((v) => prevKeys.has(v.date)).map((v) => v.visitorId)).size;
 
         const fmtDelta = (curr, prev) => {
-            if (!prev) return '+100%';
+            if (!prev && !curr) return '0% 7d';
+            if (!prev && curr > 0) return 'Live 7d';
             const pct = ((curr - prev) / prev) * 100;
             return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% 7d`;
         };
@@ -180,8 +194,8 @@
             if (!newInquiries.length) {
                 const emptyNote = el('div', 'notif-item');
                 emptyNote.append(
-                    el('strong', '', 'All caught up'),
-                    el('span', '', 'No unread inquiries pending.')
+                    el('strong', '', 'No pending inquiries'),
+                    el('span', '', 'New student contacts will appear here live.')
                 );
                 notifList.appendChild(emptyNote);
             } else {
@@ -203,7 +217,7 @@
     }
 
     /**
-     * Builds an SVG smooth/polyline area chart for website visitors & page views.
+     * Renders the real-time SVG area + line traffic chart.
      * @param {Array<Object>} visits
      */
     function renderTrafficChart(visits) {
@@ -269,7 +283,6 @@
 
         const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Website visitor and page view chart' });
 
-        // Gradient definition for area fill
         const defs = svgEl('defs');
         const grad = svgEl('linearGradient', { id: 'viewsAreaGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
         grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#0D5EF4', 'stop-opacity': '0.26' }));
@@ -277,7 +290,6 @@
         defs.appendChild(grad);
         svg.appendChild(defs);
 
-        // Horizontal gridlines & Y ticks
         const ticks = 4;
         for (let t = 0; t <= ticks; t++) {
             const val = Math.round((maxVal / ticks) * t);
@@ -320,7 +332,6 @@
         svg.appendChild(svgEl('path', { d: buildPath(viewPts), fill: 'none', stroke: '#0D5EF4', 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
         svg.appendChild(svgEl('path', { d: buildPath(visPts), fill: 'none', stroke: '#0F2239', 'stroke-width': 2.2, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round' }));
 
-        // X-axis labels (skip intermediate labels on 30d to keep spacing clean)
         const labelEvery = buckets.length > 18 ? 4 : buckets.length > 10 ? 2 : 1;
         viewPts.forEach((p, i) => {
             if (i % labelEvery === 0 || i === viewPts.length - 1) {
@@ -336,7 +347,6 @@
             }
         });
 
-        // Interactive hover tooltip
         const tooltip = el('div', 'chart-tooltip is-hidden');
         shell.append(svg, tooltip);
 
@@ -454,14 +464,15 @@
      * @param {string} containerId
      * @param {Array<{label: string, count: number}>} rows
      * @param {number} total
+     * @param {string} [emptyText]
      */
-    function renderProgressList(containerId, rows, total) {
+    function renderProgressList(containerId, rows, total, emptyText = 'Waiting for live visits...') {
         const list = document.getElementById(containerId);
         if (!list) return;
         list.textContent = '';
 
         if (!rows.length) {
-            list.appendChild(el('p', 'section-text', 'No records yet.'));
+            list.appendChild(el('p', 'section-text', emptyText));
             return;
         }
 
@@ -482,29 +493,41 @@
     }
 
     /**
-     * Renders the Recent Campus Activity feed from latest inquiries.
+     * Renders the Recent Campus Activity feed from real submissions and visits.
      * @param {Array<Object>} submissions
+     * @param {Array<Object>} visits
      */
-    function renderActivityFeed(submissions) {
+    function renderActivityFeed(submissions, visits) {
         const feed = document.getElementById('activityFeedList');
         if (!feed) return;
         feed.textContent = '';
 
-        if (!submissions.length) {
-            feed.appendChild(el('p', 'section-text', 'No recent student activity recorded.'));
+        const events = [
+            ...submissions.slice(0, 5).map((s) => ({
+                ts: s.createdAt,
+                initials: getInitials(s.name),
+                title: `${s.name} (${s.program || s.type})`,
+                desc: `${s.type} • ${s.status} — ${s.message}`
+            })),
+            ...visits.slice(-3).reverse().map((v) => ({
+                ts: v.timestamp,
+                initials: v.page.slice(0, 2).toUpperCase(),
+                title: `Visitor viewed ${v.page}`,
+                desc: `${v.device} • ${v.browser} • ${v.referrer}`
+            }))
+        ].sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 5);
+
+        if (!events.length) {
+            feed.appendChild(el('p', 'section-text', 'No student visits or inquiries recorded yet. Open the public website or submit a contact form to see live events here.'));
             return;
         }
 
-        submissions.slice(0, 5).forEach((sub) => {
+        events.forEach((ev) => {
             const item = el('div', 'activity-item');
-            const avatar = el('div', 'activity-avatar', getInitials(sub.name));
+            const avatar = el('div', 'activity-avatar', ev.initials);
             const body = el('div', 'activity-body');
-            body.append(
-                el('strong', '', `${sub.name} (${sub.program || sub.type})`),
-                el('p', '', `${sub.type} • ${sub.status} — ${sub.message}`)
-            );
-            const time = el('span', 'activity-time', formatDateTime(sub.createdAt));
-            item.append(avatar, body, time);
+            body.append(el('strong', '', ev.title), el('p', '', ev.desc));
+            item.append(avatar, body, el('span', 'activity-time', formatDateTime(ev.ts)));
             feed.appendChild(item);
         });
     }
@@ -552,7 +575,7 @@
             ['Phone', sub.phone || '—'],
             ['Email', sub.email || '—'],
             ['Program / Stream', sub.program || 'General Inquiry'],
-            ['Delivery Status', sub.delivery || 'Delivered'],
+            ['Delivery Status', sub.delivery || 'Saved'],
             ['Student Message', sub.message || '—']
         ];
 
@@ -596,6 +619,11 @@
         tbody.textContent = '';
         const filtered = getFilteredSubmissions(submissions);
         emptyEl.classList.toggle('is-hidden', filtered.length > 0);
+        if (!submissions.length) {
+            emptyEl.textContent = 'No student inquiries received yet. Submissions from the Contact, Admission, or Newsletter forms will appear here live.';
+        } else {
+            emptyEl.textContent = 'No student inquiries match the current filters.';
+        }
 
         filtered.forEach((sub) => {
             const tr = el('tr');
@@ -611,7 +639,7 @@
             const senderInfo = el('div');
             senderInfo.append(
                 el('span', 'sub-sender-name', sub.name || 'Student'),
-                el('span', 'sub-delivery-tag', sub.delivery || 'Delivered')
+                el('span', 'sub-delivery-tag', sub.delivery || 'Saved')
             );
             senderWrap.append(el('span', 'sender-initials', getInitials(sub.name)), senderInfo);
             tdSender.appendChild(senderWrap);
@@ -649,11 +677,17 @@
                 if (sub.status === optVal) opt.selected = true;
                 select.appendChild(opt);
             });
-            select.addEventListener('change', () => {
-                app.analytics.updateSubmissionStatus(sub.id, select.value);
-                renderDashboard();
-                if (typeof app.showToast === 'function') {
-                    app.showToast(`Updated ${sub.name || 'inquiry'} to ${select.value}.`, 'info');
+            select.addEventListener('change', async () => {
+                try {
+                    await app.analytics.updateSubmission(sub.id, { status: select.value });
+                    await renderDashboard();
+                    if (typeof app.showToast === 'function') {
+                        app.showToast(`Updated ${sub.name || 'inquiry'} to ${select.value}.`, 'info');
+                    }
+                } catch (err) {
+                    if (typeof app.showToast === 'function') {
+                        app.showToast(err.message || 'Update failed.', 'error');
+                    }
                 }
             });
             tdStatus.appendChild(select);
@@ -673,11 +707,17 @@
             delBtn.title = 'Delete entry';
             delBtn.setAttribute('aria-label', `Delete ${sub.name || 'inquiry'}`);
             delBtn.appendChild(el('i', 'fa-regular fa-trash-can'));
-            delBtn.addEventListener('click', () => {
-                app.analytics.deleteSubmission(sub.id);
-                renderDashboard();
-                if (typeof app.showToast === 'function') {
-                    app.showToast('Inquiry deleted.', 'info');
+            delBtn.addEventListener('click', async () => {
+                try {
+                    await app.analytics.deleteSubmission(sub.id);
+                    await renderDashboard();
+                    if (typeof app.showToast === 'function') {
+                        app.showToast('Inquiry deleted.', 'info');
+                    }
+                } catch (err) {
+                    if (typeof app.showToast === 'function') {
+                        app.showToast(err.message || 'Delete failed.', 'error');
+                    }
                 }
             });
 
@@ -706,8 +746,7 @@
      * Exports currently filtered inquiries as a CSV file.
      */
     function exportFilteredCsv() {
-        const data = app.analytics.getData();
-        const rows = getFilteredSubmissions(data.submissions || []);
+        const rows = getFilteredSubmissions(latestData.submissions || []);
         if (!rows.length) {
             if (typeof app.showToast === 'function') {
                 app.showToast('No matching rows to export.', 'error');
@@ -767,50 +806,72 @@
     }
 
     /**
-     * Renders all dashboard widgets from current store state.
+     * Fetches and renders all real-time dashboard widgets.
      */
-    function renderDashboard() {
+    async function renderDashboard() {
         if (!app.analytics) return;
-        const data = app.analytics.getData();
-        const visits = data.visits || [];
-        const submissions = data.submissions || [];
+        try {
+            const data = await app.analytics.fetchData();
+            latestData = data;
+            const visits = data.visits || [];
+            const submissions = data.submissions || [];
 
-        renderKpis(data);
-        renderTrafficChart(visits);
-        renderDeviceChart(visits);
-        renderProgressList(
-            'programDemandList',
-            groupCounts(submissions.filter((s) => s.type !== 'Newsletter'), 'program'),
-            submissions.filter((s) => s.type !== 'Newsletter').length
-        );
-        renderActivityFeed(submissions);
-        renderProgressList('topPagesList', groupCounts(visits, 'page'), visits.length);
-        renderProgressList('referrersList', groupCounts(visits, 'referrer'), visits.length);
-        renderProgressList('browsersList', groupCounts(visits, 'browser'), visits.length);
-        renderSubmissionsTable(submissions);
+            updateLiveIndicator(data.mode || 'browser');
+            renderKpis(data);
+            renderTrafficChart(visits);
+            renderDeviceChart(visits);
+            renderProgressList(
+                'programDemandList',
+                groupCounts(submissions.filter((s) => s.type !== 'Newsletter'), 'program'),
+                submissions.filter((s) => s.type !== 'Newsletter').length,
+                'No program inquiries recorded yet.'
+            );
+            renderActivityFeed(submissions, visits);
+            renderProgressList('topPagesList', groupCounts(visits, 'page'), visits.length);
+            renderProgressList('referrersList', groupCounts(visits, 'referrer'), visits.length);
+            renderProgressList('browsersList', groupCounts(visits, 'browser'), visits.length);
+            renderSubmissionsTable(submissions);
+        } catch (err) {
+            if (err.message === 'UNAUTHORIZED') {
+                setAuthView(false, 'server');
+                return;
+            }
+            if (typeof app.showToast === 'function') {
+                app.showToast(err.message || 'Unable to load analytics.', 'error');
+            }
+        }
     }
 
     /**
-     * Toggles between staff sign-in and workspace console views.
+     * Toggles between staff sign-in and workspace console views and starts real-time SSE.
      * @param {boolean} isAuthed
+     * @param {'server'|'browser'} [mode='browser']
      */
-    function setAuthView(isAuthed) {
+    async function setAuthView(isAuthed, mode = 'browser') {
         const loginSec = document.getElementById('adminLoginSection');
         const dashSec = document.getElementById('adminDashboardSection');
         if (!loginSec || !dashSec) return;
+
+        if (unsubscribeRealtime) {
+            unsubscribeRealtime();
+            unsubscribeRealtime = null;
+        }
 
         loginSec.classList.toggle('is-hidden', isAuthed);
         dashSec.classList.toggle('is-hidden', !isAuthed);
         if (isAuthed) {
             switchView(activeView);
-            renderDashboard();
+            await renderDashboard();
+            unsubscribeRealtime = app.analytics.subscribeRealtime(mode, () => {
+                renderDashboard();
+            });
         }
     }
 
     /**
-     * Initializes Admin Console listeners and initial render.
+     * Initializes Admin Console listeners and session check.
      */
-    function initAdminPortal() {
+    async function initAdminPortal() {
         if (typeof app.initInteractions === 'function') {
             app.initInteractions();
         }
@@ -851,9 +912,10 @@
         const openAddBtn = document.getElementById('openAddInquiryBtn');
         const manualForm = document.getElementById('manualInquiryForm');
 
-        const isAuthed = sessionStorage.getItem(AUTH_SESSION_KEY) === '1'
-            || localStorage.getItem(AUTH_LOCAL_KEY) === '1';
-        setAuthView(isAuthed);
+        if (app.analytics) {
+            const session = await app.analytics.checkSession();
+            await setAuthView(session.authenticated, session.mode);
+        }
 
         if (togglePassBtn && passInput) {
             togglePassBtn.addEventListener('click', () => {
@@ -866,29 +928,27 @@
         }
 
         if (loginForm && userInput && passInput && loginFeedback) {
-            loginForm.addEventListener('submit', (e) => {
+            loginForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                if (userInput.value.trim() === ADMIN_USER && passInput.value === ADMIN_PASS) {
-                    loginFeedback.textContent = '';
-                    sessionStorage.setItem(AUTH_SESSION_KEY, '1');
-                    if (rememberCheck && rememberCheck.checked) {
-                        localStorage.setItem(AUTH_LOCAL_KEY, '1');
-                    } else {
-                        localStorage.removeItem(AUTH_LOCAL_KEY);
-                    }
-                    setAuthView(true);
-                } else {
-                    loginFeedback.textContent = 'Invalid administrator ID or password.';
+                loginFeedback.textContent = '';
+                try {
+                    const result = await app.analytics.login(
+                        userInput.value,
+                        passInput.value,
+                        Boolean(rememberCheck && rememberCheck.checked)
+                    );
+                    await setAuthView(true, result.mode);
+                } catch (err) {
+                    loginFeedback.textContent = err.message || 'Invalid administrator ID or password.';
                     loginFeedback.style.color = 'var(--theme-color2)';
                 }
             });
         }
 
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', () => {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
-                localStorage.removeItem(AUTH_LOCAL_KEY);
-                setAuthView(false);
+            logoutBtn.addEventListener('click', async () => {
+                await app.analytics.logout();
+                await setAuthView(false);
                 if (loginForm) loginForm.reset();
             });
         }
@@ -919,10 +979,10 @@
         }
 
         if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => {
-                renderDashboard();
+            refreshBtn.addEventListener('click', async () => {
+                await renderDashboard();
                 if (typeof app.showToast === 'function') {
-                    app.showToast('Campus statistics refreshed.', 'info');
+                    app.showToast('Live statistics refreshed.', 'info');
                 }
             });
         }
@@ -947,7 +1007,7 @@
                 if (!pill) return;
                 trafficRange = pill.dataset.range || '14d';
                 rangePills.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
-                renderDashboard();
+                renderTrafficChart(latestData.visits || []);
             });
         }
 
@@ -957,14 +1017,14 @@
                 if (!pill) return;
                 filterType = pill.dataset.type || 'all';
                 typePills.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
-                renderDashboard();
+                renderSubmissionsTable(latestData.submissions || []);
             });
         }
 
         if (statusSelect) {
             statusSelect.addEventListener('change', () => {
                 filterStatus = statusSelect.value || 'all';
-                renderDashboard();
+                renderSubmissionsTable(latestData.submissions || []);
             });
         }
 
@@ -972,7 +1032,7 @@
             searchQuery = val;
             if (searchInput && searchInput.value !== val) searchInput.value = val;
             if (globalSearch && globalSearch.value !== val) globalSearch.value = val;
-            renderDashboard();
+            renderSubmissionsTable(latestData.submissions || []);
         };
 
         if (searchInput) {
@@ -1001,18 +1061,26 @@
         }
 
         if (saveNotesBtn) {
-            saveNotesBtn.addEventListener('click', () => {
+            saveNotesBtn.addEventListener('click', async () => {
                 if (!activeSubmissionId) return;
                 const notesInput = document.getElementById('sdNotesInput');
                 const sdStatus = document.getElementById('sdStatusSelect');
-                if (sdStatus) app.analytics.updateSubmissionStatus(activeSubmissionId, sdStatus.value);
-                if (notesInput) app.analytics.updateSubmissionNotes(activeSubmissionId, notesInput.value);
-                renderDashboard();
-                if (typeof app.toggleModal === 'function') {
-                    app.toggleModal('submissionDetailModal', false);
-                }
-                if (typeof app.showToast === 'function') {
-                    app.showToast('Follow-up notes & status saved.', 'info');
+                try {
+                    await app.analytics.updateSubmission(activeSubmissionId, {
+                        status: sdStatus ? sdStatus.value : undefined,
+                        notes: notesInput ? notesInput.value : ''
+                    });
+                    await renderDashboard();
+                    if (typeof app.toggleModal === 'function') {
+                        app.toggleModal('submissionDetailModal', false);
+                    }
+                    if (typeof app.showToast === 'function') {
+                        app.showToast('Follow-up notes & status saved.', 'info');
+                    }
+                } catch (err) {
+                    if (typeof app.showToast === 'function') {
+                        app.showToast(err.message || 'Unable to save notes.', 'error');
+                    }
                 }
             });
         }
@@ -1026,7 +1094,7 @@
         }
 
         if (manualForm) {
-            manualForm.addEventListener('submit', (e) => {
+            manualForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const name = document.getElementById('manName')?.value.trim() || '';
                 const phone = document.getElementById('manPhone')?.value.trim() || '';
@@ -1035,7 +1103,7 @@
                 const message = document.getElementById('manMessage')?.value.trim() || '';
                 if (!name || !phone || !program || !message) return;
 
-                app.recordAnalyticsSubmission({
+                await app.recordAnalyticsSubmission({
                     type: 'Contact',
                     name,
                     phone,
@@ -1048,7 +1116,7 @@
                 if (typeof app.toggleModal === 'function') {
                     app.toggleModal('addInquiryModal', false);
                 }
-                renderDashboard();
+                await renderDashboard();
                 if (typeof app.showToast === 'function') {
                     app.showToast(`Recorded inquiry from ${name}.`, 'info');
                 }

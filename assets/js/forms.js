@@ -136,9 +136,9 @@
                 payload[key] = clean;
             }
 
-            const saveSubmission = (deliveryStatus) => {
+            const saveSubmission = async (deliveryStatus) => {
                 if (typeof app.recordAnalyticsSubmission !== 'function') return;
-                app.recordAnalyticsSubmission({
+                await app.recordAnalyticsSubmission({
                     type: options.type || 'Contact',
                     name: payload.name || payload.student_name || 'Subscriber',
                     email: payload.email || '',
@@ -150,10 +150,10 @@
             };
 
             if (window.location.protocol === 'file:') {
-                saveSubmission('Local File Preview');
+                await saveSubmission('Local File Preview');
                 notify(
                     feedback,
-                    `Open this site via a web server (e.g. http://localhost) to deliver messages to ${RECIPIENT_EMAIL}.`,
+                    `Open https://website-gamma-five-r8ffeudl02.vercel.app/ (or an HTTP server) to deliver messages to ${RECIPIENT_EMAIL}.`,
                     'error'
                 );
                 return;
@@ -191,20 +191,20 @@
                 if (!response.ok || result.success === false || result.success === 'false') {
                     const serverMsg = String(result.message || '');
                     if (/activat/i.test(serverMsg)) {
-                        saveSubmission('Pending Activation');
+                        await saveSubmission('Saved (Email Pending Activation)');
                         throw new Error(`Form needs one-time activation: open ${RECIPIENT_EMAIL} (check Spam) and click FormSubmit's "Activate Form" link.`);
                     }
-                    saveSubmission('Delivery Failed');
+                    await saveSubmission('Saved (Email Failed)');
                     throw new Error(serverMsg || 'Unable to send message right now.');
                 }
 
-                saveSubmission('Delivered');
+                await saveSubmission('Delivered');
                 lastSubmittedAt.set(options.formId, Date.now());
                 notify(feedback, options.successMessage, 'info');
                 form.reset();
             } catch (err) {
                 if (!err.message || (!err.message.includes('activation') && !err.message.includes('Unable to send'))) {
-                    saveSubmission('Network Error');
+                    await saveSubmission('Saved Locally');
                 }
                 notify(feedback, err.message || 'Failed to send message. Please try again.', 'error');
             } finally {
