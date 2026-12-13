@@ -36,7 +36,8 @@
     }
 
     /**
-     * Updates feedback text (auto-clearing after 2.5s) and triggers a toast notification.
+     * Updates feedback text (auto-clearing info notices after 5s, keeping errors visible)
+     * and triggers a toast notification.
      * @param {HTMLElement} feedbackEl
      * @param {string} message
      * @param {'info'|'error'} [variant='info']
@@ -45,9 +46,11 @@
         clearTimeout(feedbackTimers.get(feedbackEl));
         feedbackEl.textContent = message;
         feedbackEl.style.color = variant === 'error' ? 'var(--theme-color2)' : 'var(--theme-color)';
-        feedbackTimers.set(feedbackEl, setTimeout(() => {
-            feedbackEl.textContent = '';
-        }, 2500));
+        if (variant !== 'error') {
+            feedbackTimers.set(feedbackEl, setTimeout(() => {
+                feedbackEl.textContent = '';
+            }, 5000));
+        }
         if (typeof app.showToast === 'function') {
             app.showToast(message, variant);
         }
@@ -72,6 +75,7 @@
      * Binds async FormSubmit AJAX delivery with anti-spam, sanitization, and rate limiting.
      * @param {Object} options
      * @param {string} options.formId
+     * @param {string} options.type
      * @param {string} options.feedbackId
      * @param {string} options.subject
      * @param {string} [options.phoneId]
@@ -132,7 +136,21 @@
                 payload[key] = clean;
             }
 
+            const saveSubmission = (deliveryStatus) => {
+                if (typeof app.recordAnalyticsSubmission !== 'function') return;
+                app.recordAnalyticsSubmission({
+                    type: options.type || 'Contact',
+                    name: payload.name || payload.student_name || 'Subscriber',
+                    email: payload.email || '',
+                    phone: payload.phone || '—',
+                    program: payload.program || (options.type === 'Newsletter' ? 'Newsletter Updates' : 'General Inquiry'),
+                    message: payload.message || (options.type === 'Admission' ? 'Online admission application submitted.' : 'Subscribed to campus updates.'),
+                    delivery: deliveryStatus
+                });
+            };
+
             if (window.location.protocol === 'file:') {
+                saveSubmission('Local File Preview');
                 notify(
                     feedback,
                     `Open this site via a web server (e.g. http://localhost) to deliver messages to ${RECIPIENT_EMAIL}.`,
@@ -150,6 +168,8 @@
 
             payload._subject = options.subject;
             payload._template = 'table';
+            payload._captcha = 'false';
+            payload._url = window.location.href;
 
             try {
                 const response = await fetch(FORMSUBMIT_AJAX_URL, {
@@ -160,16 +180,32 @@
                     },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
-
-                if (!response.ok || result.success === false || result.success === 'false') {
-                    throw new Error(result.message || 'Unable to send message right now.');
+                const rawText = await response.text();
+                let result = {};
+                try {
+                    result = rawText ? JSON.parse(rawText) : {};
+                } catch {
+                    result = { success: false, message: 'Unexpected server response. Please try again.' };
                 }
 
+                if (!response.ok || result.success === false || result.success === 'false') {
+                    const serverMsg = String(result.message || '');
+                    if (/activat/i.test(serverMsg)) {
+                        saveSubmission('Pending Activation');
+                        throw new Error(`Form needs one-time activation: open ${RECIPIENT_EMAIL} (check Spam) and click FormSubmit's "Activate Form" link.`);
+                    }
+                    saveSubmission('Delivery Failed');
+                    throw new Error(serverMsg || 'Unable to send message right now.');
+                }
+
+                saveSubmission('Delivered');
                 lastSubmittedAt.set(options.formId, Date.now());
                 notify(feedback, options.successMessage, 'info');
                 form.reset();
             } catch (err) {
+                if (!err.message || (!err.message.includes('activation') && !err.message.includes('Unable to send'))) {
+                    saveSubmission('Network Error');
+                }
                 notify(feedback, err.message || 'Failed to send message. Please try again.', 'error');
             } finally {
                 if (submitBtn) {
@@ -219,6 +255,7 @@
 
         bindFormHandler({
             formId: 'admissionForm',
+            type: 'Admission',
             feedbackId: 'admissionFeedback',
             phoneId: 'admPhone',
             subject: 'New Online Admission Application – MIT Campus',
@@ -227,6 +264,7 @@
 
         bindFormHandler({
             formId: 'contactForm',
+            type: 'Contact',
             feedbackId: 'contactFeedback',
             emailId: 'contactEmail',
             phoneId: 'contactPhone',
@@ -236,6 +274,7 @@
 
         bindFormHandler({
             formId: 'newsletterForm',
+            type: 'Newsletter',
             feedbackId: 'newsletterFeedback',
             emailId: 'newsletterEmail',
             subject: 'New Newsletter Subscriber – MIT Campus',
