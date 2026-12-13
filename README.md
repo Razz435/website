@@ -48,14 +48,12 @@ Responsive institutional website modeled after `https://mitjnk.edu.np/`.
 - **Programs, Faculty & Testimonials:** Update the corresponding sections in `index.html`.
 - **Photos:** Campus images live in `assets/images/campus/`.
 
-## Email Delivery Setup (`rrsah2001@gmail.com`)
-- Forms (`#contactForm`, `#admissionForm`, `#newsletterForm`) submit via **FormSubmit** (`https://formsubmit.co/ajax/rrsah2001@gmail.com`).
-- **Run over HTTP/HTTPS (not `file://`):** FormSubmit AJAX requires a web server origin. Start one locally with:
-  ```powershell
-  python -m http.server 8080
-  ```
-  Then open `http://localhost:8080`.
-- **One-time activation:** Submit any form once from `http://localhost:8080` (or your deployed domain), then open `rrsah2001@gmail.com` and click FormSubmit's **Activate Form** link. Every submission after that goes straight to your Gmail inbox.
+## Email Delivery Setup (`POST /api/send-mail` via Gmail SMTP)
+- Forms (`#contactForm`, `#admissionForm`, `#newsletterForm`) submit directly to the Vercel Serverless Function `api/send-mail.js` using Nodemailer + Gmail SMTP (zero third-party form limits).
+- Configure these Environment Variables in **Vercel → Project Settings → Environment Variables** (and redeploy once):
+  - `GMAIL_USER`: `rrsah2001@gmail.com`
+  - `GMAIL_APP_PASSWORD`: 16-character Google App Password (from Google Account → Security → 2-Step Verification → App passwords)
+  - `MAIL_TO` *(optional)*: defaults to `rrsah2001@gmail.com`
 
 ## Security Features Included
 - **Strict Content Security Policy (CSP):** Enforced in `<meta>` tags (`script-src 'self'`, `style-src` without `'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'`, `form-action`) and expanded in `_headers` / `.htaccess` with `frame-ancestors 'none'` and `upgrade-insecure-requests`.

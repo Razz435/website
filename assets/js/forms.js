@@ -1,13 +1,13 @@
 /**
  * Modals & Form Handling Module
  * Hardened with input sanitization, honeypot anti-bot check, rate-limit cooldown,
- * email/phone validation, and FormSubmit AJAX delivery to Gmail.
+ * email/phone validation, and direct Gmail SMTP delivery via /api/send-mail.
  */
 (function (app) {
     'use strict';
 
     const RECIPIENT_EMAIL = 'rrsah2001@gmail.com';
-    const FORMSUBMIT_AJAX_URL = `https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`;
+    const SEND_MAIL_API_URL = '/api/send-mail';
     const SUBMIT_COOLDOWN_MS = 15000;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const SPAM_URL_REGEX = /(https?:\/\/|www\.)/i;
@@ -166,26 +166,27 @@
                 setButtonState(submitBtn, 'SENDING...', 'fa-solid fa-spinner fa-spin');
             }
 
-            const formBody = new FormData();
-            Object.entries(payload).forEach(([k, v]) => {
-                formBody.append(k, v);
-            });
-            formBody.append('_subject', options.subject);
-            formBody.append('_template', 'box');
-            formBody.append('_captcha', 'false');
-            formBody.append('_honey', '');
-            formBody.append('_url', window.location.href);
-            if (payload.email) {
-                formBody.append('_replyto', payload.email);
-            }
+            const mailPayload = {
+                type: options.type || 'Contact',
+                name: payload.name || '',
+                student_name: payload.student_name || '',
+                email: payload.email || '',
+                phone: payload.phone || '',
+                program: payload.program || '',
+                message: payload.message || '',
+                subject: options.subject,
+                pageUrl: window.location.href,
+                _honey: ''
+            };
 
             try {
-                const response = await fetch(FORMSUBMIT_AJAX_URL, {
+                const response = await fetch(SEND_MAIL_API_URL, {
                     method: 'POST',
                     headers: {
+                        'Content-Type': 'application/json',
                         Accept: 'application/json'
                     },
-                    body: formBody
+                    body: JSON.stringify(mailPayload)
                 });
                 const rawText = await response.text();
                 let result = {};
@@ -195,14 +196,9 @@
                     result = { success: false, message: 'Unexpected server response. Please try again.' };
                 }
 
-                if (!response.ok || result.success === false || result.success === 'false') {
-                    const serverMsg = String(result.message || '');
-                    if (/activat/i.test(serverMsg)) {
-                        await saveSubmission('Saved (Email Pending Activation)');
-                        throw new Error(`Form needs one-time activation: open ${RECIPIENT_EMAIL} (check Spam) and click FormSubmit's "Activate Form" link.`);
-                    }
-                    await saveSubmission('Saved (Email Failed)');
-                    throw new Error(serverMsg || 'Unable to send message right now.');
+                if (!response.ok || result.success === false) {
+                    await saveSubmission(result.code === 'SMTP_NOT_CONFIGURED' ? 'Saved (SMTP Setup Pending)' : 'Saved (Email Failed)');
+                    throw new Error(result.message || 'Unable to send message right now.');
                 }
 
                 await saveSubmission('Delivered');
@@ -210,7 +206,7 @@
                 notify(feedback, options.successMessage, 'info');
                 form.reset();
             } catch (err) {
-                if (!err.message || (!err.message.includes('activation') && !err.message.includes('Unable to send'))) {
+                if (!err.message || (!err.message.includes('Vercel') && !err.message.includes('Unable to send'))) {
                     await saveSubmission('Saved Locally');
                 }
                 notify(feedback, err.message || 'Failed to send message. Please try again.', 'error');

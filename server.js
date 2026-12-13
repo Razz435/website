@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const sendMailHandler = require('./api/send-mail');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -36,7 +37,7 @@ const MIME_TYPES = {
     '.txt': 'text/plain; charset=utf-8'
 };
 
-const BLOCKED_PREFIXES = ['/data/', '/node_modules/', '/.git/'];
+const BLOCKED_PREFIXES = ['/api/', '/data/', '/node_modules/', '/.git/'];
 const BLOCKED_EXACT = new Set(['/server.js', '/package.json', '/package-lock.json', '/.gitignore', '/_headers', '/.htaccess', '/README.md']);
 
 const sseClients = new Set();
@@ -266,6 +267,11 @@ async function handleRequest(req, res) {
 
     if (pathname === '/api/health' && req.method === 'GET') {
         sendJson(res, 200, { ok: true, mode: 'realtime-server' });
+        return;
+    }
+
+    if (pathname === '/api/send-mail') {
+        await sendMailHandler(req, res);
         return;
     }
 

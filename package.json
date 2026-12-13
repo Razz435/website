@@ -1,10 +1,13 @@
 {
   "name": "mit-campus-website",
   "version": "1.0.0",
-  "description": "Mithila Institute of Technology (MIT Campus) website with real-time visitor analytics and Admin Console.",
+  "description": "Mithila Institute of Technology (MIT Campus) website with Vercel Gmail SMTP API and Admin Console.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
   },
   "engines": {
     "node": ">=18.0.0"
