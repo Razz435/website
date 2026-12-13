@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/css/variables.css">
     <link rel="stylesheet" href="assets/css/base.css">
     <link rel="stylesheet" href="assets/css/layout.css">
-    <link rel="stylesheet" href="assets/css/admin.css?v=2">
+    <link rel="stylesheet" href="assets/css/admin.css?v=3">
 </head>
 <body class="admin-body">
 
@@ -194,21 +194,21 @@
                     <article class="admin-kpi-card">
                         <div class="kpi-top">
                             <span class="kpi-label">Unique Visitors</span>
-                            <span class="kpi-trend trend-up" id="kpiVisitorsTrend">+14.2%</span>
+                            <span class="kpi-trend trend-up" id="kpiVisitorsTrend">0% 7d</span>
                         </div>
                         <div class="kpi-mid">
                             <h2 id="kpiVisitors">0</h2>
                             <div class="kpi-icon kpi-blue"><i class="fa-solid fa-users"></i></div>
                         </div>
                         <div class="kpi-foot">
-                            <small id="kpiVisitorsSub">0 active today</small>
+                            <small id="kpiVisitorsSub">0 unique today</small>
                         </div>
                     </article>
 
                     <article class="admin-kpi-card">
                         <div class="kpi-top">
                             <span class="kpi-label">Total Page Views</span>
-                            <span class="kpi-trend trend-up" id="kpiViewsTrend">+11.6%</span>
+                            <span class="kpi-trend trend-up" id="kpiViewsTrend">0% 7d</span>
                         </div>
                         <div class="kpi-mid">
                             <h2 id="kpiViews">0</h2>
@@ -221,7 +221,7 @@
 
                     <article class="admin-kpi-card">
                         <div class="kpi-top">
-                            <span class="kpi-label">Student Inquiries</span>
+                            <span class="kpi-label">Total Forms Filled</span>
                             <span class="kpi-trend trend-alert" id="kpiNewBadge">0 New</span>
                         </div>
                         <div class="kpi-mid">
@@ -229,7 +229,7 @@
                             <div class="kpi-icon kpi-red"><i class="fa-solid fa-envelope-open-text"></i></div>
                         </div>
                         <div class="kpi-foot">
-                            <small id="kpiInquiriesSub">Contact &amp; admission leads</small>
+                            <small id="kpiInquiriesSub">Contact, Admission &amp; Newsletter</small>
                         </div>
                     </article>
 
@@ -243,8 +243,36 @@
                             <div class="kpi-icon kpi-amber"><i class="fa-solid fa-chart-line"></i></div>
                         </div>
                         <div class="kpi-foot">
-                            <small id="kpiConversionSub">Visitors who contacted campus</small>
+                            <small id="kpiConversionSub">Visitors who filled a form</small>
                         </div>
+                    </article>
+                </section>
+
+                <!-- All Views & Forms Filled Breakdown Strip -->
+                <section class="admin-mini-stats-grid" data-section="overview analytics inquiries" aria-label="Views and Form Breakdown">
+                    <article class="mini-stat-tile">
+                        <span class="mini-stat-label"><i class="fa-solid fa-house"></i> Home Views</span>
+                        <strong id="statHomeViews">0</strong>
+                    </article>
+                    <article class="mini-stat-tile">
+                        <span class="mini-stat-label"><i class="fa-solid fa-chalkboard-user"></i> Instructors Views</span>
+                        <strong id="statTeamViews">0</strong>
+                    </article>
+                    <article class="mini-stat-tile">
+                        <span class="mini-stat-label"><i class="fa-regular fa-images"></i> Gallery Views</span>
+                        <strong id="statGalleryViews">0</strong>
+                    </article>
+                    <article class="mini-stat-tile mini-stat-accent">
+                        <span class="mini-stat-label"><i class="fa-solid fa-paper-plane"></i> Contact Forms</span>
+                        <strong id="statContactForms">0</strong>
+                    </article>
+                    <article class="mini-stat-tile mini-stat-accent">
+                        <span class="mini-stat-label"><i class="fa-solid fa-graduation-cap"></i> Admissions</span>
+                        <strong id="statAdmissionForms">0</strong>
+                    </article>
+                    <article class="mini-stat-tile mini-stat-accent">
+                        <span class="mini-stat-label"><i class="fa-regular fa-newspaper"></i> Newsletters</span>
+                        <strong id="statNewsletterForms">0</strong>
                     </article>
                 </section>
 
@@ -458,8 +486,8 @@
 
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-    <script defer src="assets/js/analytics.js"></script>
+    <script defer src="assets/js/analytics.js?v=2"></script>
     <script defer src="assets/js/interactions.js"></script>
-    <script defer src="assets/js/admin.js"></script>
+    <script defer src="assets/js/admin.js?v=2"></script>
 </body>
 </html>

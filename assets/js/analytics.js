@@ -1,7 +1,7 @@
 /**
  * Real-Time Visitor Analytics & Inquiry Client
- * Records genuine page views and student form submissions via the Node.js API
- * with Server-Sent Events (SSE) live updates and a clean zero-dummy-data fallback.
+ * Counts every single page view (Home, Instructors, Gallery) and every form submission
+ * (Contact, Admission, Newsletter) via local Node server, Vercel Cloud DB, or browser storage.
  */
 (function (app) {
     'use strict';
@@ -9,12 +9,12 @@
     const STORAGE_KEY = 'mit_campus_realtime_v1';
     const LEGACY_KEYS = ['mit_campus_analytics_v1', 'mit_campus_analytics_v2'];
     const VISITOR_KEY = 'mit_campus_visitor_id';
-    const SESSION_KEY = 'mit_campus_session_id';
     const AUTH_SESSION_KEY = 'mit_admin_console_authed';
     const AUTH_LOCAL_KEY = 'mit_admin_console_remember';
     const CHANNEL_NAME = 'mit_campus_realtime_bus';
 
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
+    let transportModePromise = null;
 
     /**
      * Removes legacy seeded/dummy storage keys once so only real data is shown.
@@ -158,42 +158,35 @@
         }
     }
 
-    let backendCheckPromise = null;
-
     /**
-     * Checks whether the local Node.js real-time backend is available.
-     * Skips network probing on static hosts like Vercel to avoid 404 console errors.
-     * @returns {Promise<boolean>}
+     * Detects active backend mode: 'server' (local Node), 'cloud' (Vercel KV/Redis), or 'browser'.
+     * @returns {Promise<'server'|'cloud'|'browser'>}
      */
-    function hasBackendApi() {
-        if (window.location.protocol === 'file:') return Promise.resolve(false);
-        const host = window.location.hostname.toLowerCase();
-        if (host !== 'localhost' && host !== '127.0.0.1') {
-            return Promise.resolve(false);
+    function detectTransportMode() {
+        if (window.location.protocol === 'file:') return Promise.resolve('browser');
+        if (!transportModePromise) {
+            const host = window.location.hostname.toLowerCase();
+            if (host === 'localhost' || host === '127.0.0.1') {
+                transportModePromise = fetch('/api/health', { cache: 'no-store' })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data) => (data && data.ok ? 'server' : 'browser'))
+                    .catch(() => 'browser');
+            } else {
+                transportModePromise = fetch('/api/analytics?action=status', { cache: 'no-store' })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data) => (data && data.configured ? 'cloud' : 'browser'))
+                    .catch(() => 'browser');
+            }
         }
-        if (!backendCheckPromise) {
-            backendCheckPromise = fetch('/api/health', { cache: 'no-store' })
-                .then((res) => (res.ok ? res.json() : null))
-                .then((data) => Boolean(data && data.ok))
-                .catch(() => false);
-        }
-        return backendCheckPromise;
+        return transportModePromise;
     }
 
     /**
-     * Records a real page view to the backend API (and local store fallback).
+     * Records each and every page view on public pages (including reloads & revisits).
      */
     async function recordPageView() {
         const page = resolvePageName();
         if (!page) return;
-
-        const sessionMarker = `${SESSION_KEY}_${page}`;
-        try {
-            if (sessionStorage.getItem(sessionMarker)) return;
-            sessionStorage.setItem(sessionMarker, '1');
-        } catch {
-            // Continue if sessionStorage is restricted
-        }
 
         const payload = {
             visitorId: getOrCreateVisitorId(),
@@ -203,7 +196,8 @@
             referrer: detectReferrer()
         };
 
-        if (await hasBackendApi()) {
+        const mode = await detectTransportMode();
+        if (mode === 'server') {
             try {
                 const res = await fetch('/api/visits', {
                     method: 'POST',
@@ -213,7 +207,19 @@
                 });
                 if (res.ok) return;
             } catch {
-                // Fall back to local browser tracking if static server
+                // Fall back to local store
+            }
+        } else if (mode === 'cloud') {
+            try {
+                const res = await fetch('/api/analytics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'visit', ...payload }),
+                    keepalive: true
+                });
+                if (res.ok) return;
+            } catch {
+                // Fall back to local store
             }
         }
 
@@ -231,7 +237,7 @@
     }
 
     /**
-     * Records a real student Contact, Admission, or Newsletter submission.
+     * Records every student Contact, Admission, or Newsletter submission.
      * @param {Object} entry
      * @returns {Promise<Object|null>}
      */
@@ -247,7 +253,8 @@
             notes: entry.notes || ''
         };
 
-        if (await hasBackendApi()) {
+        const mode = await detectTransportMode();
+        if (mode === 'server') {
             try {
                 const res = await fetch('/api/submissions', {
                     method: 'POST',
@@ -259,7 +266,21 @@
                     return data.submission || null;
                 }
             } catch {
-                // Fall back to local browser store when static
+                // Fall back to local browser store
+            }
+        } else if (mode === 'cloud') {
+            try {
+                const res = await fetch('/api/analytics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'submission', ...payload })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.submission || null;
+                }
+            } catch {
+                // Fall back to local browser store
             }
         }
 
@@ -277,8 +298,8 @@
 
     app.analytics = {
         async checkSession() {
-            const backend = await hasBackendApi();
-            if (backend) {
+            const mode = await detectTransportMode();
+            if (mode === 'server') {
                 try {
                     const res = await fetch('/api/admin/session', { cache: 'no-store' });
                     const data = await res.json();
@@ -287,24 +308,37 @@
                     return { authenticated: false, mode: 'server' };
                 }
             }
+            if (mode === 'cloud') {
+                try {
+                    const res = await fetch('/api/analytics?action=session', { cache: 'no-store' });
+                    const data = await res.json();
+                    return { authenticated: Boolean(data.authenticated), mode: 'cloud' };
+                } catch {
+                    return { authenticated: false, mode: 'cloud' };
+                }
+            }
             const localAuthed = sessionStorage.getItem(AUTH_SESSION_KEY) === '1'
                 || localStorage.getItem(AUTH_LOCAL_KEY) === '1';
             return { authenticated: localAuthed, mode: 'browser' };
         },
 
         async login(username, password, remember) {
-            const backend = await hasBackendApi();
-            if (backend) {
-                const res = await fetch('/api/admin/login', {
+            const mode = await detectTransportMode();
+            if (mode === 'server' || mode === 'cloud') {
+                const url = mode === 'server' ? '/api/admin/login' : '/api/analytics';
+                const body = mode === 'server'
+                    ? { username, password, remember }
+                    : { action: 'login', username, password, remember };
+                const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password, remember })
+                    body: JSON.stringify(body)
                 });
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.error || 'Invalid administrator ID or password.');
                 }
-                return { mode: 'server' };
+                return { mode };
             }
 
             if (username.trim() === 'admin' && password === 'mit2026') {
@@ -319,35 +353,44 @@
         async logout() {
             sessionStorage.removeItem(AUTH_SESSION_KEY);
             localStorage.removeItem(AUTH_LOCAL_KEY);
-            if (window.location.protocol !== 'file:') {
-                try {
-                    await fetch('/api/admin/logout', { method: 'POST' });
-                } catch {
-                    // Ignore when static
-                }
+            const mode = await detectTransportMode();
+            if (mode === 'server') {
+                await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
+            } else if (mode === 'cloud') {
+                await fetch('/api/analytics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'logout' })
+                }).catch(() => {});
             }
         },
 
         async fetchData() {
-            const backend = await hasBackendApi();
-            if (backend) {
-                const res = await fetch('/api/admin/analytics', { cache: 'no-store' });
-                if (res.status === 401) {
-                    throw new Error('UNAUTHORIZED');
-                }
-                if (!res.ok) {
-                    throw new Error('Failed to load real-time analytics.');
-                }
+            const mode = await detectTransportMode();
+            if (mode === 'server' || mode === 'cloud') {
+                const url = mode === 'server' ? '/api/admin/analytics' : '/api/analytics';
+                const res = await fetch(url, { cache: 'no-store' });
+                if (res.status === 401) throw new Error('UNAUTHORIZED');
+                if (!res.ok) throw new Error('Failed to load analytics.');
                 const data = await res.json();
-                return { ...data, mode: 'server' };
+                return { ...data, mode };
             }
             return { ...readLocalStore(), mode: 'browser' };
         },
 
         async updateSubmission(id, updates) {
-            const backend = await hasBackendApi();
-            if (backend) {
+            const mode = await detectTransportMode();
+            if (mode === 'server') {
                 const res = await fetch(`/api/admin/submissions/${encodeURIComponent(id)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                if (!res.ok) throw new Error('Failed to update submission.');
+                return;
+            }
+            if (mode === 'cloud') {
+                const res = await fetch(`/api/analytics?id=${encodeURIComponent(id)}`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(updates)
@@ -369,11 +412,14 @@
         },
 
         async deleteSubmission(id) {
-            const backend = await hasBackendApi();
-            if (backend) {
-                const res = await fetch(`/api/admin/submissions/${encodeURIComponent(id)}`, {
-                    method: 'DELETE'
-                });
+            const mode = await detectTransportMode();
+            if (mode === 'server') {
+                const res = await fetch(`/api/admin/submissions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed to delete submission.');
+                return;
+            }
+            if (mode === 'cloud') {
+                const res = await fetch(`/api/analytics?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
                 if (!res.ok) throw new Error('Failed to delete submission.');
                 return;
             }
@@ -389,6 +435,9 @@
                 const es = new EventSource('/api/admin/stream');
                 es.addEventListener('update', () => onUpdate('server'));
                 cleanups.push(() => es.close());
+            } else if (mode === 'cloud') {
+                const timer = setInterval(() => onUpdate('cloud'), 15000);
+                cleanups.push(() => clearInterval(timer));
             }
 
             if (channel) {

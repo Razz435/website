@@ -753,6 +753,52 @@
     color: var(--body-color);
 }
 
+.admin-mini-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+}
+
+.mini-stat-tile {
+    background: var(--white-color);
+    border: 1px solid #E8EEF7;
+    border-radius: 12px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 3px 12px rgba(15, 34, 57, 0.03);
+    min-width: 0;
+}
+
+.mini-stat-accent {
+    border-left: 3px solid var(--theme-color);
+}
+
+.mini-stat-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--light-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mini-stat-label i {
+    color: var(--theme-color);
+}
+
+.mini-stat-tile strong {
+    font-family: var(--title-font);
+    font-size: 22px;
+    line-height: 1.2;
+    color: var(--title-color);
+}
+
 /* ==================== CHARTS & PANELS ==================== */
 .admin-charts-grid {
     display: grid;
@@ -1318,6 +1364,10 @@
         grid-template-columns: repeat(2, 1fr);
     }
 
+    .admin-mini-stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .admin-charts-grid,
     .admin-mid-grid,
     .admin-breakdowns-grid {
@@ -1386,6 +1436,10 @@
 
     .admin-kpi-grid {
         grid-template-columns: 1fr;
+    }
+
+    .admin-mini-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .admin-login-card {

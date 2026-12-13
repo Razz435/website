@@ -108,7 +108,7 @@
 
     /**
      * Updates the sidebar live connection indicator.
-     * @param {'server'|'browser'} mode
+     * @param {'server'|'cloud'|'browser'} mode
      */
     function updateLiveIndicator(mode) {
         const label = document.getElementById('sidebarLiveLabel');
@@ -117,6 +117,9 @@
         if (mode === 'server') {
             label.textContent = 'Live Server Stream';
             sub.textContent = 'Real-time SSE active';
+        } else if (mode === 'cloud') {
+            label.textContent = 'Cloud Live Database';
+            sub.textContent = 'All visitors & forms synced';
         } else {
             label.textContent = 'Live Browser Tracking';
             sub.textContent = window.location.host || 'website-gamma-five-r8ffeudl02.vercel.app';
@@ -162,6 +165,14 @@
             return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% 7d`;
         };
 
+        const contactCount = submissions.filter((s) => s.type === 'Contact').length;
+        const admissionCount = submissions.filter((s) => s.type === 'Admission').length;
+        const newsletterCount = submissions.filter((s) => s.type === 'Newsletter').length;
+
+        const homeViews = visits.filter((v) => v.page === 'Home').length;
+        const teamViews = visits.filter((v) => v.page === 'Instructors').length;
+        const galleryViews = visits.filter((v) => v.page === 'Gallery').length;
+
         document.getElementById('kpiVisitors').textContent = uniqueVisitors.toLocaleString();
         document.getElementById('kpiVisitorsSub').textContent = `${todayUnique} unique today`;
         document.getElementById('kpiVisitorsTrend').textContent = fmtDelta(recentVisitors, prevVisitors);
@@ -171,11 +182,22 @@
         document.getElementById('kpiViewsTrend').textContent = fmtDelta(recentViews, prevViews);
 
         document.getElementById('kpiInquiries').textContent = submissions.length.toLocaleString();
-        document.getElementById('kpiInquiriesSub').textContent = `${submissions.filter((s) => s.type === 'Admission').length} direct admissions`;
+        document.getElementById('kpiInquiriesSub').textContent = `${contactCount} contact • ${admissionCount} admission • ${newsletterCount} news`;
         document.getElementById('kpiNewBadge').textContent = `${newInquiries.length} New`;
 
         document.getElementById('kpiConversion').textContent = `${conv}%`;
         document.getElementById('kpiEnrolledBadge').textContent = `${enrolledCount} Enrolled`;
+
+        const setStat = (id, val) => {
+            const node = document.getElementById(id);
+            if (node) node.textContent = val.toLocaleString();
+        };
+        setStat('statHomeViews', homeViews);
+        setStat('statTeamViews', teamViews);
+        setStat('statGalleryViews', galleryViews);
+        setStat('statContactForms', contactCount);
+        setStat('statAdmissionForms', admissionCount);
+        setStat('statNewsletterForms', newsletterCount);
 
         const sidebarBadge = document.getElementById('sidebarNewBadge');
         if (sidebarBadge) {
