@@ -1,0 +1,245 @@
+/**
+ * Modals & Form Handling Module
+ * Hardened with input sanitization, honeypot anti-bot check, rate-limit cooldown,
+ * email/phone validation, and FormSubmit AJAX delivery to Gmail.
+ */
+(function (app) {
+    'use strict';
+
+    const RECIPIENT_EMAIL = 'rrsah2001@gmail.com';
+    const FORMSUBMIT_AJAX_URL = `https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`;
+    const SUBMIT_COOLDOWN_MS = 15000;
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const SPAM_URL_REGEX = /(https?:\/\/|www\.)/i;
+    const lastSubmittedAt = new Map();
+    const feedbackTimers = new WeakMap();
+
+    /**
+     * Strips ASCII control characters and angle brackets while trimming whitespace.
+     * @param {string} value
+     * @returns {string}
+     */
+    function sanitizeText(value) {
+        return String(value || '')
+            .replace(/[\u0000-\u001F\u007F<>]/g, '')
+            .trim();
+    }
+
+    /**
+     * Validates phone input contains 7 to 15 digits.
+     * @param {string} value
+     * @returns {boolean}
+     */
+    function isValidPhone(value) {
+        const digits = value.replace(/\D/g, '');
+        return digits.length >= 7 && digits.length <= 15;
+    }
+
+    /**
+     * Updates feedback text (auto-clearing after 2.5s) and triggers a toast notification.
+     * @param {HTMLElement} feedbackEl
+     * @param {string} message
+     * @param {'info'|'error'} [variant='info']
+     */
+    function notify(feedbackEl, message, variant = 'info') {
+        clearTimeout(feedbackTimers.get(feedbackEl));
+        feedbackEl.textContent = message;
+        feedbackEl.style.color = variant === 'error' ? 'var(--theme-color2)' : 'var(--theme-color)';
+        feedbackTimers.set(feedbackEl, setTimeout(() => {
+            feedbackEl.textContent = '';
+        }, 2500));
+        if (typeof app.showToast === 'function') {
+            app.showToast(message, variant);
+        }
+    }
+
+    /**
+     * Replaces a submit button's content safely without innerHTML.
+     * @param {HTMLButtonElement} btn
+     * @param {string} label
+     * @param {string} iconClass
+     */
+    function setButtonState(btn, label, iconClass) {
+        btn.textContent = '';
+        const span = document.createElement('span');
+        span.textContent = label;
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        btn.append(span, document.createTextNode(' '), icon);
+    }
+
+    /**
+     * Binds async FormSubmit AJAX delivery with anti-spam, sanitization, and rate limiting.
+     * @param {Object} options
+     * @param {string} options.formId
+     * @param {string} options.feedbackId
+     * @param {string} options.subject
+     * @param {string} [options.phoneId]
+     * @param {string} [options.emailId]
+     * @param {string} options.successMessage
+     */
+    function bindFormHandler(options) {
+        const form = document.getElementById(options.formId);
+        const feedback = document.getElementById(options.feedbackId);
+        if (!form || !feedback) return;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Honeypot check: silently ignore automated bot submissions
+            const honeyInput = form.querySelector('input[name="_honey"]');
+            if (honeyInput && honeyInput.value.trim() !== '') {
+                form.reset();
+                return;
+            }
+
+            // Rate-limit cooldown per form to prevent rapid repeat spam
+            const now = Date.now();
+            const lastTime = lastSubmittedAt.get(options.formId) || 0;
+            const remainingSec = Math.ceil((SUBMIT_COOLDOWN_MS - (now - lastTime)) / 1000);
+            if (now - lastTime < SUBMIT_COOLDOWN_MS) {
+                notify(feedback, `Please wait ${remainingSec}s before submitting again.`, 'error');
+                return;
+            }
+
+            if (options.emailId) {
+                const emailInput = document.getElementById(options.emailId);
+                if (emailInput && !EMAIL_REGEX.test(sanitizeText(emailInput.value))) {
+                    notify(feedback, 'Please enter a valid email address.', 'error');
+                    emailInput.focus();
+                    return;
+                }
+            }
+
+            if (options.phoneId) {
+                const phoneInput = document.getElementById(options.phoneId);
+                if (phoneInput && !isValidPhone(phoneInput.value)) {
+                    notify(feedback, 'Please enter a valid phone number (7–15 digits).', 'error');
+                    phoneInput.focus();
+                    return;
+                }
+            }
+
+            const rawEntries = Array.from(new FormData(form).entries());
+            const payload = {};
+            for (const [key, val] of rawEntries) {
+                if (key === '_honey') continue;
+                const clean = sanitizeText(val);
+                if ((key === 'name' || key === 'student_name' || key === 'message') && SPAM_URL_REGEX.test(clean)) {
+                    notify(feedback, 'Links are not allowed in text fields.', 'error');
+                    return;
+                }
+                payload[key] = clean;
+            }
+
+            if (window.location.protocol === 'file:') {
+                notify(
+                    feedback,
+                    `Open this site via a web server (e.g. http://localhost) to deliver messages to ${RECIPIENT_EMAIL}.`,
+                    'error'
+                );
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const restoredNodes = submitBtn ? Array.from(submitBtn.childNodes).map((n) => n.cloneNode(true)) : [];
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                setButtonState(submitBtn, 'SENDING...', 'fa-solid fa-spinner fa-spin');
+            }
+
+            payload._subject = options.subject;
+            payload._template = 'table';
+
+            try {
+                const response = await fetch(FORMSUBMIT_AJAX_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (!response.ok || result.success === false || result.success === 'false') {
+                    throw new Error(result.message || 'Unable to send message right now.');
+                }
+
+                lastSubmittedAt.set(options.formId, Date.now());
+                notify(feedback, options.successMessage, 'info');
+                form.reset();
+            } catch (err) {
+                notify(feedback, err.message || 'Failed to send message. Please try again.', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.replaceChildren(...restoredNodes);
+                }
+            }
+        });
+    }
+
+    /**
+     * Opens the Online Admission modal, optionally pre-selecting a program stream.
+     * @param {string} [presetProgram='']
+     */
+    app.openAdmissionWithProgram = function (presetProgram = '') {
+        const streamSelect = document.getElementById('admStream');
+        const admNameInput = document.getElementById('admName');
+
+        if (typeof app.toggleModal === 'function') {
+            app.toggleModal('admissionModal', true);
+        }
+        if (streamSelect && presetProgram) {
+            streamSelect.value = presetProgram;
+        }
+        if (admNameInput) {
+            setTimeout(() => admNameInput.focus(), 120);
+        }
+    };
+
+    /**
+     * Initializes the Online Admission triggers and all site forms.
+     */
+    app.initFormsAndModals = function () {
+        const closeAdmissionModal = document.getElementById('closeAdmissionModal');
+
+        document.querySelectorAll('.open-admission-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                app.openAdmissionWithProgram(btn.dataset.program || '');
+            });
+        });
+
+        if (closeAdmissionModal) {
+            closeAdmissionModal.addEventListener('click', () => {
+                if (typeof app.toggleModal === 'function') app.toggleModal('admissionModal', false);
+            });
+        }
+
+        bindFormHandler({
+            formId: 'admissionForm',
+            feedbackId: 'admissionFeedback',
+            phoneId: 'admPhone',
+            subject: 'New Online Admission Application – MIT Campus',
+            successMessage: `Application sent to ${RECIPIENT_EMAIL}! Our admission team will contact you shortly.`
+        });
+
+        bindFormHandler({
+            formId: 'contactForm',
+            feedbackId: 'contactFeedback',
+            emailId: 'contactEmail',
+            phoneId: 'contactPhone',
+            subject: 'New Contact Inquiry – MIT Campus Website',
+            successMessage: `Message sent to ${RECIPIENT_EMAIL}! Thank you, we will respond soon.`
+        });
+
+        bindFormHandler({
+            formId: 'newsletterForm',
+            feedbackId: 'newsletterFeedback',
+            emailId: 'newsletterEmail',
+            subject: 'New Newsletter Subscriber – MIT Campus',
+            successMessage: `Subscribed! Confirmation sent to ${RECIPIENT_EMAIL}.`
+        });
+    };
+})(window.MITApp = window.MITApp || {});

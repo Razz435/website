@@ -1,0 +1,35 @@
+/**
+ * Design Tokens & Theme Variables
+ * Palette and typography aligned with Mithila Institute of Technology (MIT Campus).
+ */
+:root {
+    /* Brand Colors */
+    --theme-color: #0D5EF4;
+    --theme-dark: #0A49C6;
+    --theme-color2: #F20F10;
+
+    /* Neutral & Surface Colors */
+    --title-color: #0F2239;
+    --footer-bg: #0F1B31;
+    --footer-card: #152540;
+    --body-color: #4D5765;
+    --light-color: #72849B;
+    --smoke-color: #F3F7FB;
+    --border-color: #ECF1F9;
+    --white-color: #FFFFFF;
+
+    /* Status & Accent Colors */
+    --yellow-color: #FFB539;
+
+    /* Typography */
+    --title-font: 'Jost', sans-serif;
+    --body-font: 'Roboto', sans-serif;
+
+    /* Layout & Elevation */
+    --container-max: 1320px;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --shadow-card: 0 10px 30px rgba(15, 34, 57, 0.08);
+    --transition: all 0.3s ease;
+}

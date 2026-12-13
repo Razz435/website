@@ -1,0 +1,177 @@
+/**
+ * Base Reset, Typography & Shared UI Primitives
+ */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+}
+
+body {
+    font-family: var(--body-font);
+    color: var(--body-color);
+    background-color: var(--white-color);
+    line-height: 1.75;
+    overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--title-font);
+    color: var(--title-color);
+    font-weight: 700;
+    line-height: 1.22;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+ul {
+    list-style: none;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+.container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.section-pad {
+    padding: 100px 0;
+}
+
+.text-primary {
+    color: var(--theme-color);
+}
+
+.text-danger {
+    color: var(--theme-color2);
+}
+
+.section-subtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--title-font);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--theme-color);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+}
+
+.section-title {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--title-color);
+    margin-bottom: 18px;
+}
+
+.section-text {
+    font-size: 16px;
+    color: var(--body-color);
+    margin-bottom: 16px;
+}
+
+/* ==================== BUTTONS & CONTROLS ==================== */
+.th-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: var(--title-font);
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--white-color);
+    background: var(--theme-color);
+    border: 1px solid var(--theme-color);
+    border-radius: 5px;
+    padding: 17px 28px;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.th-btn:hover {
+    background: var(--title-color);
+    border-color: var(--title-color);
+    color: var(--white-color);
+    transform: translateY(-2px);
+}
+
+.th-btn-sm {
+    padding: 11px 20px;
+    font-size: 13px;
+}
+
+.th-btn-white {
+    background: var(--white-color);
+    color: var(--title-color);
+    border-color: var(--white-color);
+}
+
+.th-btn-white:hover {
+    background: var(--theme-color);
+    border-color: var(--theme-color);
+    color: var(--white-color);
+}
+
+.th-btn-red {
+    background: var(--theme-color2);
+    border-color: var(--theme-color2);
+}
+
+.th-btn-red:hover {
+    background: var(--title-color);
+    border-color: var(--title-color);
+}
+
+.th-btn-outline {
+    background: transparent;
+    border: 1px solid var(--white-color);
+    color: var(--white-color);
+}
+
+.th-btn-outline:hover {
+    background: var(--white-color);
+    color: var(--title-color);
+}
+
+.circle-arrow-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: var(--white-color);
+    color: var(--theme-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(15, 34, 57, 0.08);
+    transition: var(--transition);
+}
+
+.circle-arrow-btn:hover {
+    background: var(--theme-color);
+    color: var(--white-color);
+    border-color: var(--theme-color);
+}

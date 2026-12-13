@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self' https://formsubmit.co; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co;">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="description" content="Explore campus photos, science and computer laboratories, classrooms, and faculty at Mithila Institute of Technology (MIT Campus), Janakpurdham.">
+    <title>Gallery – MIT CAMPUS – Mithila Institute of Technology</title>
+    <link rel="icon" type="image/png" href="assets/images/mit.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/base.css">
+    <link rel="stylesheet" href="assets/css/layout.css">
+    <link rel="stylesheet" href="assets/css/sections.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
+</head>
+<body>
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header" id="top">
+        <div class="header-top">
+            <div class="container header-top-inner">
+                <div class="header-contact-list">
+                    <a href="tel:+9779864215659" class="header-contact-item">
+                        <i class="fa-solid fa-phone"></i>
+                        <span>+(977) 9864215659</span>
+                    </a>
+                    <span class="top-divider"></span>
+                    <a href="mailto:mitcampus.jnk@gmail.com" class="header-contact-item">
+                        <i class="fa-solid fa-envelope"></i>
+                        <span>mitcampus.jnk@gmail.com</span>
+                    </a>
+                    <span class="top-divider"></span>
+                    <div class="header-contact-item">
+                        <i class="fa-regular fa-clock"></i>
+                        <span>Sun - Fri: 7:00 am- 05:00 pm</span>
+                    </div>
+                </div>
+                <div class="header-social-wrap">
+                    <span class="follow-label">Follow Us:</span>
+                    <div class="header-social-links">
+                        <a href="https://www.facebook.com/MithilaInstituteofTechnology" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                            <i class="fa-brands fa-facebook-f"></i>
+                        </a>
+                        <a href="https://www.instagram.com/mit_official_page/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                            <i class="fa-brands fa-instagram"></i>
+                        </a>
+                        <a href="https://www.youtube.com/channel/UCkfNwZfDMJmh46EF3MOItiA" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                            <i class="fa-brands fa-youtube"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="navbar-wrapper" id="stickyNav">
+            <div class="container navbar-inner">
+                <a href="index.html#home" class="brand-logo" aria-label="MIT Campus Home">
+                    <img src="assets/images/mit.png" alt="Mithila Institute of Technology Logo">
+                </a>
+
+                <nav class="main-nav" aria-label="Primary Navigation">
+                    <ul class="nav-list" id="navMenu">
+                        <li><a href="index.html#home" class="nav-link">HOME</a></li>
+                        <li><a href="team.html" class="nav-link">INSTRUCTORS</a></li>
+                        <li class="has-dropdown">
+                            <a href="index.html#about" class="nav-link dropdown-toggle active">PAGES <i class="fa-solid fa-chevron-down"></i></a>
+                            <ul class="dropdown-menu">
+                                <li><a href="index.html#about">About Us</a></li>
+                                <li><a href="index.html#why-choose-us">Why Choose Us</a></li>
+                                <li><a href="gallery.html">Gallery</a></li>
+                            </ul>
+                        </li>
+                        <li class="has-dropdown">
+                            <a href="index.html#blog" class="nav-link dropdown-toggle">BLOG <i class="fa-solid fa-chevron-down"></i></a>
+                            <ul class="dropdown-menu">
+                                <li><a href="index.html#blog">Latest News &amp; Blogs</a></li>
+                                <li><a href="index.html#testimonials">Student Testimonials</a></li>
+                            </ul>
+                        </li>
+                        <li><a href="index.html#contact" class="nav-link">CONTACT</a></li>
+                    </ul>
+                </nav>
+
+                <div class="nav-actions">
+                    <button type="button" class="th-btn open-admission-btn">
+                        <span>JOIN INSTITUTION</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button type="button" class="mobile-toggle" id="hamburger" aria-label="Toggle Menu" aria-expanded="false">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ==================== PAGE BANNER ==================== -->
+        <section class="page-breadcrumb-banner">
+            <div class="container">
+                <h1>Campus Photo Gallery</h1>
+                <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+                    <a href="index.html">Home</a>
+                    <i class="fa-solid fa-chevron-right"></i>
+                    <span>Gallery</span>
+                </nav>
+            </div>
+        </section>
+
+        <!-- ==================== FULL GALLERY GRID ==================== -->
+        <section class="section-pad">
+            <div class="container">
+                <div class="team-page-header">
+                    <div>
+                        <span class="section-subtitle"><i class="fa-regular fa-images"></i> LIFE AT MIT CAMPUS</span>
+                        <h2 class="section-title">Explore All Campus Photos</h2>
+                    </div>
+                    <a href="index.html#home" class="th-btn th-btn-sm">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>BACK TO HOME</span>
+                    </a>
+                </div>
+
+                <div class="gallery-page-toolbar" id="galleryFilterPills">
+                    <button type="button" class="filter-pill active" data-cat="all">All Photos (27)</button>
+                    <button type="button" class="filter-pill" data-cat="labs">Labs &amp; Classrooms</button>
+                    <button type="button" class="filter-pill" data-cat="campus">Campus &amp; Facilities</button>
+                    <button type="button" class="filter-pill" data-cat="faculty">Faculty &amp; Events</button>
+                </div>
+
+                <div class="gallery-page-grid" id="galleryPageGrid">
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-a2.jpg" alt="MIT Chemistry Laboratory Practical" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Science &amp; Chemistry Lab</h4>
+                                <p>Hands-on practical experiments for +2 Science students</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-a31.jpg" alt="MIT Faculty Classroom Teaching" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Classroom Instruction</h4>
+                                <p>Dedicated faculty guiding students at MIT Campus</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-biolab.jpg" alt="MIT Biology Laboratory" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Biology Laboratory</h4>
+                                <p>Specimens, microscopes, and practical equipment</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gallery-4.jpg" alt="MIT Computer Laboratory" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Modern Computer Lab</h4>
+                                <p>Workstations for IT, programming, and school computing</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gallery-1.jpg" alt="MIT Titration Lab Session" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Chemistry Titration Session</h4>
+                                <p>Laboratory practicals under faculty supervision</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gallery-2.jpg" alt="MIT Student Lecture Hall" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Lecture &amp; Seminar Hall</h4>
+                                <p>Interactive classroom sessions and academic discussions</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gallery-3.jpg" alt="MIT Smart Classrooms" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Smart Classroom Environment</h4>
+                                <p>Focused academic learning at MIT Janakpurdham</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/hero-1.jpg" alt="MIT Classroom Session" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Interactive Classroom</h4>
+                                <p>Engaged students across school and +2 batches</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/hero-2.jpg" alt="MIT Classroom Writing" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Academic Assessment</h4>
+                                <p>Regular tests and disciplined exam preparation</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/hero-3.jpg" alt="MIT Study Session" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Guided Study Session</h4>
+                                <p>Students mentored in core subjects</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/about-campus.jpg" alt="MIT Computer Training" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Computer Practice Lab</h4>
+                                <p>Hands-on digital literacy and software skills</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="labs">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/why-main.jpg" alt="MIT Computer Lab Stations" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>IT Resource Center</h4>
+                                <p>Practical computing workstations for students</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-campus-main.jpg" alt="MIT Campus Main Building" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>MIT Campus Building</h4>
+                                <p>Bishara Chowk-4, Janakpurdham, Dhanusha</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-teachers-qtr.jpg" alt="MIT Teachers Quarters" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Teachers Quarters</h4>
+                                <p>On-campus residential facility for faculty</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-staff-qtr.jpg" alt="MIT Staff Quarters" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Staff Quarters</h4>
+                                <p>Dedicated campus housing and support facilities</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-admin-staff.jpg" alt="MIT Administrative Staff" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Administrative Office &amp; Staff</h4>
+                                <p>Student support, admissions, and campus administration</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gallery-6.jpg" alt="MIT Faculty Team" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Dedicated Faculty Team</h4>
+                                <p>Experienced educators guiding MIT scholars</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/offer-crowd.jpg" alt="MIT Student Community Gathering" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>MIT Student Community</h4>
+                                <p>Celebrations and campus-wide student gatherings</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-a28.jpg" alt="MIT Campus Activity A-28" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Campus Academic Life</h4>
+                                <p>Students participating in daily campus activities</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-a21.jpg" alt="MIT Campus View A-21" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Campus Facilities</h4>
+                                <p>Learning spaces at Mithila Institute of Technology</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-a23.jpg" alt="MIT Campus View A-23" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Student Learning Environment</h4>
+                                <p>Discipline and academic focus across grades</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-b13.jpg" alt="MIT Campus Photo B-13" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Campus Block &amp; Grounds</h4>
+                                <p>Well-equipped academic infrastructure</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-b63.jpg" alt="MIT Campus Photo B-63" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Campus Activities</h4>
+                                <p>Co-curricular and academic highlights</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-b49.jpg" alt="MIT Campus Photo B-49" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Student Engagement</h4>
+                                <p>Active participation in campus programs</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="campus">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-b43.jpg" alt="MIT Campus Photo B-43" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Academic Wing</h4>
+                                <p>Dedicated rooms for +2 and bachelor programs</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-c141.jpg" alt="MIT Campus Event C-141" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Campus Event Highlight</h4>
+                                <p>Student programs and academic showcases</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="gallery-page-card" data-cat="faculty">
+                        <div class="gallery-photo-wrap">
+                            <img src="assets/images/campus/gal-c82.jpg" alt="MIT Campus Event C-82" class="gallery-photo" loading="lazy">
+                            <div class="gallery-caption">
+                                <h4>Co-Curricular Showcase</h4>
+                                <p>Holistic development beyond the classroom</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-top-strip">
+                <a href="tel:+9779864215659" class="footer-top-item">
+                    <div class="footer-icon-badge"><i class="fa-solid fa-phone"></i></div>
+                    <div>
+                        <span class="ft-label">Call us any time:</span>
+                        <strong class="ft-value">+(977) 9864215659</strong>
+                    </div>
+                </a>
+                <a href="mailto:mitcampus.jnk@gmail.com" class="footer-top-item">
+                    <div class="footer-icon-badge"><i class="fa-regular fa-envelope"></i></div>
+                    <div>
+                        <span class="ft-label">Email us 24/7 hours:</span>
+                        <strong class="ft-value">mitcampus.jnk@gmail.com</strong>
+                    </div>
+                </a>
+                <a href="https://www.google.com/maps/place/Mithila+Institute+Of+Technology+(MIT)/@26.7192339,85.9331743,16.94z" target="_blank" rel="noopener noreferrer" class="footer-top-item">
+                    <div class="footer-icon-badge"><i class="fa-solid fa-location-dot"></i></div>
+                    <div>
+                        <span class="ft-label">Our university location:</span>
+                        <strong class="ft-value">Bishara Chowk -4, Janakpurdham, Dhanusha, Nepal</strong>
+                    </div>
+                </a>
+            </div>
+
+            <div class="footer-main-card">
+                <div class="footer-col-about">
+                    <img src="assets/images/mit.png" alt="MIT Logo" class="footer-logo">
+                    <p>MIT English Boarding School, established in 2006 in Janakpurdham, Nepal, is a premier educational institution offering quality education with a focus on human values..</p>
+                    <h4 class="footer-follow-title">FOLLOW US ON:</h4>
+                    <div class="footer-socials">
+                        <a href="https://www.facebook.com/MithilaInstituteofTechnology" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/mit_official_page/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="https://www.youtube.com/channel/UCkfNwZfDMJmh46EF3MOItiA" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-col-links">
+                    <h3 class="footer-heading">Quick Links</h3>
+                    <ul>
+                        <li><a href="index.html#home">Home</a></li>
+                        <li><a href="team.html">Instructors</a></li>
+                        <li><a href="index.html#about">About Us</a></li>
+                        <li><a href="gallery.html">Gallery</a></li>
+                        <li><a href="index.html#blog">Blog</a></li>
+                        <li><a href="index.html#contact">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col-newsletter">
+                    <h3 class="footer-heading">Get in touch!</h3>
+                    <p>Subscribe our newsletter to get our latest Update &amp; news</p>
+                    <form class="newsletter-form" id="newsletterForm" action="https://formsubmit.co/rrsah2001@gmail.com" method="POST">
+                        <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <div class="newsletter-input-wrap">
+                            <input type="email" id="newsletterEmail" name="email" placeholder="Enter Your Email" maxlength="120" autocomplete="email" required>
+                            <i class="fa-regular fa-envelope"></i>
+                        </div>
+                        <button type="submit" class="th-btn">SUBSCRIBE</button>
+                    </form>
+                    <p class="form-feedback" id="newsletterFeedback" aria-live="polite"></p>
+                    <div class="footer-dot-triangle" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>Copyright &copy; 2026 <a href="index.html">Mithila Institute of Technology</a> All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <a href="#top" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
+        <i class="fa-solid fa-arrow-up"></i>
+    </a>
+
+    <!-- Admission Modal -->
+    <div class="modal-backdrop" id="admissionModal" aria-hidden="true" role="dialog" aria-labelledby="admissionModalTitle">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="closeAdmissionModal" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+            <span class="section-subtitle"><i class="fa-solid fa-graduation-cap"></i> ONLINE ADMISSION</span>
+            <h2 id="admissionModalTitle">Join Mithila Institute of Technology</h2>
+            <p class="section-text">Fill out your details below and our admission team will reach out with scholarship and enrollment guidance.</p>
+            <form id="admissionForm" class="admission-form" action="https://formsubmit.co/rrsah2001@gmail.com" method="POST">
+                <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <input type="text" id="admName" name="student_name" placeholder="Student Full Name" maxlength="80" autocomplete="name" required>
+                <input type="tel" id="admPhone" name="phone" placeholder="Mobile Number (+977 ...)" maxlength="20" autocomplete="tel" required>
+                <select id="admStream" name="program" required>
+                    <option value="">Select Program / Class</option>
+                    <option value="School (PG - Grade 10)">MIT English Boarding School (P.G. - 10)</option>
+                    <option value="+2 Science">+2 Science (NEB)</option>
+                    <option value="+2 Management">+2 Management (NEB)</option>
+                    <option value="+2 Law / Humanities">+2 Law / Humanities</option>
+                    <option value="BBS / BA / MBS">Bachelor / Master (BBS / BA / MBS)</option>
+                </select>
+                <button type="submit" class="th-btn">
+                    <span>SUBMIT APPLICATION</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <p class="form-feedback" id="admissionFeedback" aria-live="polite"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Photo Lightbox Modal -->
+    <div class="modal-backdrop lightbox-backdrop" id="lightboxModal" aria-hidden="true" role="dialog" aria-label="Campus Photo Preview">
+        <div class="lightbox-frame">
+            <button type="button" class="modal-close" data-close-modal="lightboxModal" aria-label="Close lightbox"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" class="lightbox-nav prev" id="lbPrev" aria-label="Previous image"><i class="fa-solid fa-chevron-left"></i></button>
+            <img id="lightboxImg" src="" alt="">
+            <button type="button" class="lightbox-nav next" id="lbNext" aria-label="Next image"><i class="fa-solid fa-chevron-right"></i></button>
+            <div class="lightbox-caption" id="lightboxCaption"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <script defer src="assets/js/navigation.js"></script>
+    <script defer src="assets/js/sliders.js"></script>
+    <script defer src="assets/js/interactions.js"></script>
+    <script defer src="assets/js/forms.js"></script>
+    <script defer src="assets/js/main.js"></script>
+</body>
+</html>
