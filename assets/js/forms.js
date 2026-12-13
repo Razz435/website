@@ -169,7 +169,11 @@
             payload._subject = options.subject;
             payload._template = 'table';
             payload._captcha = 'false';
+            payload._honey = '';
             payload._url = window.location.href;
+            if (payload.email) {
+                payload._replyto = payload.email;
+            }
 
             try {
                 const response = await fetch(FORMSUBMIT_AJAX_URL, {
