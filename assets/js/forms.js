@@ -15,13 +15,13 @@
     const feedbackTimers = new WeakMap();
 
     /**
-     * Strips ASCII control characters and angle brackets while trimming whitespace.
+     * Strips unsafe ASCII control characters (preserving tabs/newlines) and angle brackets.
      * @param {string} value
      * @returns {string}
      */
     function sanitizeText(value) {
         return String(value || '')
-            .replace(/[\u0000-\u001F\u007F<>]/g, '')
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F<>]/g, '')
             .trim();
     }
 
@@ -166,23 +166,26 @@
                 setButtonState(submitBtn, 'SENDING...', 'fa-solid fa-spinner fa-spin');
             }
 
-            payload._subject = options.subject;
-            payload._template = 'table';
-            payload._captcha = 'false';
-            payload._honey = '';
-            payload._url = window.location.href;
+            const formBody = new FormData();
+            Object.entries(payload).forEach(([k, v]) => {
+                formBody.append(k, v);
+            });
+            formBody.append('_subject', options.subject);
+            formBody.append('_template', 'box');
+            formBody.append('_captcha', 'false');
+            formBody.append('_honey', '');
+            formBody.append('_url', window.location.href);
             if (payload.email) {
-                payload._replyto = payload.email;
+                formBody.append('_replyto', payload.email);
             }
 
             try {
                 const response = await fetch(FORMSUBMIT_AJAX_URL, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
                         Accept: 'application/json'
                     },
-                    body: JSON.stringify(payload)
+                    body: formBody
                 });
                 const rawText = await response.text();
                 let result = {};
